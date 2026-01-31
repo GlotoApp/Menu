@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mr. George - Menú Gourmet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Lato:wght@300;400;700;900&family=Montserrat:wght@400;700&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+<style>
+        :root {
+            /* Variables dinámicas: Se actualizarán con los datos de tu API */
+            --bg-color: #0c0c0c;
+            --paper-color: #fcfaf5;
+            --text-main: #1a1a1a;
+            --text-desc: #666666;
+            --title-color: #1a1a1a;
+            --accent-color: #b45309; /* Color para precios y adornos */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: background-color 0.5s ease;
+            touch-action: none;
+        }
+
+        .viewport {
+            position: relative;
+            width: 92vw;
+            max-width: 420px;
+            height: 80vh;
+            max-height: 700px;
+            perspective: 2000px;
+        }
+
+        .page-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: var(--paper-color);
+            transform-origin: left center;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+            backface-visibility: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .page.flipped { transform: rotateY(-180deg); }
+
+        .paper-texture {
+            position: absolute;
+            inset: 0;
+            background-image: url('https://www.transparenttextures.com/patterns/parched-paper.png');
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .page-content {
+            padding: 1.5rem;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-main);
+            z-index: 2;
+        }
+
+        /* --- CONFIGURACIÓN DE ELEMENTOS DINÁMICOS --- */
+        .menu-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: 0.025em;
+            color: var(--text-main);
+        }
+
+        .dots { flex: 1; border-bottom: 1px dotted #ccc; margin: 0 8px; height: 10px; }
+        .price { color: var(--accent-color); }
+        .description-text { color: var(--text-desc); }
+        h1, h2 { color: var(--title-color);
+        font-family: inherit !important;}
+
+        /* --- CLASES DE ESTILO (CONTROLADAS POR LA API) --- */
+
+        /* --- CLASES DE ESTILO CORREGIDAS --- */
+
+/* 1. ESTILO ELEGANTE */
+.style-elegante { font-family: inherit; } /* Cambiado de 'Playfair Display' a inherit */
+.style-elegante .page-content { padding: 2.5rem; }
+.style-elegante h2 { font-style: italic; border-bottom-width: 2px; }
+
+/* 2. ESTILO CASUAL */
+.style-casual { font-family: inherit; } /* Cambiado de 'Lato' a inherit */
+.style-casual .menu-item-row { border-bottom: 1px dashed rgba(0,0,0,0.1); padding-bottom: 2px; }
+.style-casual .dots { display: none; }
+
+/* 3. ESTILO CALLEJERO */
+.style-callejero { font-family: inherit; } /* Cambiado de 'Impact' a inherit */
+.style-callejero .page-content { border: 4px solid var(--accent-color); padding: 1.2rem; }
+.style-callejero .dots { border-bottom: 2px dashed var(--accent-color); opacity: 0.5; }
+.style-callejero h1, .style-callejero h2 { text-transform: uppercase; transform: skewX(-5deg); }
+
+        /* MODIFICACIÓN PARA PC */
+        @media (min-width: 1024px) {
+            .viewport { max-width: 420px; }
+            .page { width: 100%; left: 0; }
+            .page.flipped .page-content { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="viewport" id="touchZone">
+        <div class="page-container" id="menuBook">
+            <div id="loading-overlay" class="absolute inset-0 flex items-center justify-center z-50">
+                <p class="text-stone-800 font-serif italic tracking-widest">Cargando...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="fixed bottom-8 flex gap-6 z-50">
+        <button id="prevBtn" class="w-10 h-10 rounded-full bg-white/5 backdrop-blur-sm flex items-center justify-center text-white border border-white/10 opacity-0 transition-opacity">←</button>
+        <button id="nextBtn" class="px-8 h-10 rounded-full bg-white/10 backdrop-blur-sm text-white font-bold uppercase text-[9px] tracking-[0.3em] border border-white/20">Siguiente</button>
+    </div>
+
+    <div class="fixed top-8 right-8 z-50">
+        <button id="audioToggle" class="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white border border-white/20">
+            <span id="icon-on">🔊</span>
+            <span id="icon-off" class="hidden">🔇</span>
+        </button>
+    </div>
+
+    <script>
+        // ... (Tu lógica de JS que ya tienes armada) ...
+        const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwE-R5bqYG014DOKKxkMn1j5CBx9QCVE5fdIm30ioHaCPHhRy99ExVC2zBdEE9LVhk/exec";
+let pages = [];
+let currentIdx = 0;
+let configGlobal = {}; // Para guardar el nombre y usarlo en los pies de página
+
+const sonidoHoja = new Audio('pasarpagina.mp3');
+const sonidoCierre = new Audio('cerrarlibro.mp3');
+let audioEnabled = true;
+
+// Función para aplicar estilos y fuentes dinámicamente
+// Función para aplicar estilos y fuentes dinámicamente
+function aplicarEstilos(config) {
+    const root = document.documentElement;
+    const body = document.body;
+
+    // Aplicar colores
+    root.style.setProperty('--paper-color', config.colorHoja);
+    root.style.setProperty('--title-color', config.colorTitulo);
+    root.style.setProperty('--accent-color', config.colorPrecio);
+    root.style.setProperty('--text-main', config.colorTexto);
+    root.style.setProperty('--text-desc', config.colorDesc);
+
+    // Aplicar la FUENTE seleccionada desde la API
+if (config.fuente) {
+        body.style.setProperty('font-family', config.fuente, 'important');
+    }
+    // Mantener la clase de estilo (elegante, casual, callejero) para bordes y adornos
+    body.classList.remove('style-elegante', 'style-casual', 'style-callejero');
+    body.classList.add(`style-${config.estilo}`);
+}
+
+async function fetchMenu() {
+    try {
+        const response = await fetch(APP_SCRIPT_URL);
+        const res = await response.json(); // Ahora recibe {config, productos}
+        
+        configGlobal = res.config;
+        aplicarEstilos(res.config);
+        renderMenu(res); 
+    } catch (err) { console.error("Error cargando menú"); }
+}
+
+async function renderMenu(data) {
+    const book = document.getElementById('menuBook');
+    const productos = data.productos;
+    const config = data.config;
+    const categorias = {};
+
+    productos.filter(p => p.activo && p.nombre).forEach(p => {
+        const cat = p.categoria || "Menú";
+        if (!categorias[cat]) categorias[cat] = [];
+        categorias[cat].push(p);
+    });
+
+    const paginasHTML = [];
+    
+    // PORTADA DINÁMICA: Nombre y Eslogan desde la API
+    paginasHTML.push(`
+        <div class="page-content justify-center items-center text-center">
+            <h1 class="text-4xl font-serif font-black uppercase mb-2">${config.nombre}</h1>
+            <p class="text-[9px] tracking-[0.4em] text-stone-400 uppercase font-light italic">${config.eslogan}</p>
+        </div>
+    `);
+
+    const measurer = document.createElement('div');
+    measurer.style.cssText = "position:absolute; visibility:hidden; width:320px; padding:0;"; 
+    document.body.appendChild(measurer);
+
+    for (const [nombreCat, items] of Object.entries(categorias)) {
+        let currentItems = "";
+        let esCont = false;
+        for (const item of items) {
+            // Dentro de renderMenu, al crear el HTML de los items:
+const itemHtml = `
+    <div class="mb-3"> 
+        <div class="menu-item-row uppercase">
+            <span>${item.nombre}</span>
+            <div class="dots"></div>
+            <span class="price">$${(item.precio/1000).toFixed(0)}k</span>
+        </div>
+        <p class="description-text text-[9.5px] leading-snug font-light mt-0.5">${item.descripcion}</p>
+    </div>`;
+            measurer.innerHTML = currentItems + itemHtml;
+            if (measurer.offsetHeight > 550 && currentItems !== "") {
+                paginasHTML.push(buildPage(nombreCat, currentItems, esCont));
+                currentItems = itemHtml;
+                esCont = true;
+            } else { currentItems += itemHtml; }
+        }
+        paginasHTML.push(buildPage(nombreCat, currentItems, esCont));
+    }
+    document.body.removeChild(measurer);
+
+    // CIERRE DINÁMICO
+    paginasHTML.push(`
+        <div class="page-content justify-center items-center text-center">
+            <p class="font-serif italic text-stone-400 text-sm tracking-widest">Hecho con pasión por ${config.nombre}</p>
+            <button onclick="resetBook()" class="mt-12 text-[8px] tracking-[0.4em] uppercase border-b border-stone-800 pb-2">Regresar al inicio</button>
+        </div>
+    `);
+
+    book.innerHTML = '';
+    paginasHTML.forEach((content, i) => {
+        const p = document.createElement('div');
+        p.className = 'page';
+        p.style.zIndex = paginasHTML.length - i;
+        p.innerHTML = `<div class="paper-texture"></div>${content}`;
+        book.appendChild(p);
+    });
+    
+    pages = Array.from(book.querySelectorAll('.page'));
+    if(document.getElementById('loading-overlay')) document.getElementById('loading-overlay').remove();
+    updateNavButtons();
+}
+
+function buildPage(titulo, items, cont) {
+    return `
+        <div class="page-content">
+            <div class="mb-8 text-center">
+<h2 class="text-xl font-bold uppercase  border-b border-stone-200 inline-block pb-1">
+                    ${titulo} ${cont ? '<span class="text-[10px] italic lowercase text-stone-400">cont.</span>' : ''}
+                </h2>
+            </div>
+            <div class="flex-1">${items}</div>
+            <div class="text-center">
+                <p class="text-[7px] tracking-[0.3em] text-stone-300 uppercase italic">${configGlobal.nombre}</p>
+            </div>
+        </div>
+    `;
+}
+
+// Añade esta función para reproducir el sonido de pasar página
+function playPaperSound() {
+    if (!audioEnabled) return;
+    sonidoHoja.currentTime = 0; // Reinicia el audio si se pulsa rápido
+    sonidoHoja.play().catch(error => console.log("Audio requiere interacción previa"));
+}
+
+// Tus funciones actuales se mantendrán así:
+function goNext() { 
+    if (currentIdx < pages.length - 1) { 
+        playPaperSound(); // Ahora esta función ya existe
+        pages[currentIdx].classList.add('flipped'); 
+        currentIdx++; 
+        updateNavButtons(); 
+    } 
+}
+
+function goBack() { 
+    if (currentIdx > 0) { 
+        playPaperSound(); // Ahora esta función ya existe
+        currentIdx--; 
+        pages[currentIdx].classList.remove('flipped'); 
+        updateNavButtons(); 
+    } 
+}
+async function resetBook() { 
+    if (audioEnabled) {
+        sonidoCierre.currentTime = 0; 
+        sonidoCierre.play().catch(error => console.log("Audio requiere interacción"));
+    }
+
+    // Criamos um loop que volta as páginas uma a uma com um pequeno intervalo
+    // Começamos da página atual (currentIdx - 1) até à primeira
+    for (let i = currentIdx - 1; i >= 0; i--) {
+        pages[i].classList.remove('flipped');
+        // Este pequeno delay (50ms) cria o efeito visual de "folhear" rápido
+        await new Promise(resolve => setTimeout(resolve, 50)); 
+    }
+
+    currentIdx = 0; 
+    updateNavButtons();
+}
+
+        function updateNavButtons() {
+            document.getElementById('prevBtn').style.opacity = currentIdx === 0 ? "0" : "1";
+            document.getElementById('nextBtn').style.opacity = currentIdx >= pages.length - 1 ? "0" : "1";
+        }
+
+        document.getElementById('nextBtn').onclick = goNext;
+        document.getElementById('prevBtn').onclick = goBack;
+        fetchMenu();
+    </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control - Menú Gourmet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body { 
+            background-color: #0b0f1a; 
+            color: #e2e8f0; 
+            font-family: 'Inter', sans-serif; 
+        }
+        .glass-card { 
+            background: rgba(30, 41, 59, 0.7); 
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            transition: all 0.3s ease;
+        }
+        .input-field {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            transition: all 0.2s;
+        }
+        .input-field:focus {
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+            outline: none;
+        }
+        /* Estilo para los inputs de color circulares */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4">
+            <div>
+                <h1 class="text-4xl font-bold bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">
+                    Panel de Configuración
+                </h1>
+                <p class="text-slate-400 mt-1">Personaliza la experiencia visual de tu menú digital.</p>
+            </div>
+            <div id="status" class="px-4 py-2 rounded-lg text-sm font-medium transition-all"></div>
+        </header>
+
+        <form id="formAjustes" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <div class="md:col-span-2 space-y-6">
+                <div class="glass-card p-6 rounded-2xl shadow-2xl">
+                    <h2 class="text-lg font-semibold mb-5 flex items-center gap-2">
+                        <span class="w-1 h-6 bg-amber-500 rounded-full"></span>
+                        Identidad del Negocio
+                    </h2>
+                    <div class="grid grid-cols-1 gap-5">
+                        <div class="group">
+                            <label class="block text-xs uppercase tracking-widest text-slate-400 mb-2 group-focus-within:text-amber-500 transition-colors">Nombre Comercial</label>
+                            <input type="text" id="nombre" class="input-field w-full p-3 rounded-xl text-white" placeholder="Ej: Mr. George Gourmet">
+                        </div>
+                        <div class="group">
+                            <label class="block text-xs uppercase tracking-widest text-slate-400 mb-2 group-focus-within:text-amber-500 transition-colors">Eslogan o Subtítulo</label>
+                            <input type="text" id="eslogan" class="input-field w-full p-3 rounded-xl text-white" placeholder="Ej: Pasión por la carne">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl shadow-2xl">
+                    <h2 class="text-lg font-semibold mb-5 flex items-center gap-2">
+                        <span class="w-1 h-6 bg-blue-500 rounded-full"></span>
+                        Estilo & Tipografía
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs uppercase tracking-widest text-slate-400 mb-2">Concepto Visual</label>
+                            <select id="estilo" class="input-field w-full p-3 rounded-xl text-white">
+                                <option value="elegante">Elegante (Clásico)</option>
+                                <option value="casual">Casual (Moderno)</option>
+                                <option value="callejero">Callejero (Urbano)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase tracking-widest text-slate-400 mb-2">Fuente Principal</label>
+<select id="fuente" class="input-field w-full p-3 rounded-xl text-white">
+    <option value="Playfair Display, serif">Elegante (Playfair)</option>
+    <option value="Lato, sans-serif">Moderna (Lato)</option>
+    <option value="Montserrat, sans-serif">Limpia (Montserrat)</option>
+    <option value="Dancing Script, cursive">Manuscrita (Dancing)</option>
+    <option value="Impact, sans-serif">Fuerte (Impact)</option>
+</select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="glass-card p-6 rounded-2xl shadow-2xl h-full">
+                    <h2 class="text-lg font-semibold mb-6 flex items-center gap-2">
+                        <span class="w-1 h-6 bg-emerald-500 rounded-full"></span>
+                        Paleta de Colores
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-white/5">
+                            <span class="text-sm">Fondo de Hoja</span>
+                            <input type="color" id="colorHoja">
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-white/5">
+                            <span class="text-sm text-slate-300">Títulos</span>
+                            <input type="color" id="colorTitulo">
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-white/5">
+                            <span class="text-sm text-slate-300">Precios & Detalles</span>
+                            <input type="color" id="colorPrecio">
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-white/5">
+                            <span class="text-sm text-slate-300">Nombre de Platos</span>
+                            <input type="color" id="colorTexto">
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-white/5">
+                            <span class="text-sm text-slate-300">Descripciones</span>
+                            <input type="color" id="colorDesc">
+                        </div>
+                    </div>
+
+                    <div class="mt-8">
+                        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-4 rounded-xl transition-all shadow-lg shadow-amber-500/20 active:scale-95">
+                            GUARDAR AJUSTES
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbwE-R5bqYG014DOKKxkMn1j5CBx9QCVE5fdIm30ioHaCPHhRy99ExVC2zBdEE9LVhk/exec";
+
+        async function cargarAjustes() {
+            showStatus("⏳ Cargando configuración...", "info");
+            try {
+                const resp = await fetch(API_URL);
+                const data = await resp.json();
+                const c = data.config;
+
+                const fields = ['nombre', 'eslogan', 'estilo', 'colorHoja', 'colorTitulo', 'colorPrecio', 'colorTexto', 'colorDesc', 'fuente'];
+                fields.forEach(field => {
+                    if (c[field]) document.getElementById(field).value = c[field];
+                });
+                
+                showStatus("✅ Configuración cargada", "success");
+                setTimeout(() => showStatus("", ""), 3000);
+            } catch (err) {
+                showStatus("❌ Error al conectar con la API", "error");
+            }
+        }
+
+        document.getElementById('formAjustes').onsubmit = async (e) => {
+            e.preventDefault();
+            showStatus("⏳ Guardando cambios...", "info");
+
+            const payload = {
+                config: {
+                    nombre: document.getElementById('nombre').value,
+                    eslogan: document.getElementById('eslogan').value,
+                    estilo: document.getElementById('estilo').value,
+                    colorHoja: document.getElementById('colorHoja').value,
+                    colorTitulo: document.getElementById('colorTitulo').value,
+                    colorPrecio: document.getElementById('colorPrecio').value,
+                    colorTexto: document.getElementById('colorTexto').value,
+                    colorDesc: document.getElementById('colorDesc').value,
+                    fuente: document.getElementById('fuente').value,
+                }
+            };
+
+            try {
+                await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify(payload)
+                });
+                showStatus("✅ ¡Cambios guardados con éxito!", "success");
+            } catch (err) {
+                showStatus("❌ Error al guardar", "error");
+            }
+        };
+
+        function showStatus(msg, type) {
+            const el = document.getElementById('status');
+            el.innerText = msg;
+            el.className = "px-4 py-2 rounded-lg text-sm font-medium transition-all ";
+            if (type === 'success') el.classList.add('bg-emerald-500/20', 'text-emerald-400');
+            else if (type === 'error') el.classList.add('bg-red-500/20', 'text-red-400');
+            else if (type === 'info') el.classList.add('bg-amber-500/20', 'text-amber-400');
+        }
+
+        cargarAjustes();
+    </script>
+</body>
+</html>
