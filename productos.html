@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Menú | Panel Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { background-color: #0b0f1a; color: #e2e8f0; font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .input-field { background-color: #0f172a; border: 1px solid #334155; color: white; padding: 0.75rem; border-radius: 0.75rem; width: 100%; outline: none; }
+        .input-field:focus { border-color: #f59e0b; }
+        .btn-primary { background: linear-gradient(to r, #f59e0b, #ea580c); color: #0f172a; font-weight: bold; padding: 0.75rem 1.5rem; border-radius: 0.75rem; transition: all 0.2s; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); }
+        .tab-btn { padding: 0.6rem 1.2rem; border-radius: 0.6rem; transition: 0.3s; font-weight: 600; font-size: 0.875rem; }
+        .tab-active { background: #f59e0b; color: #0f172a; }
+        .tab-inactive { color: #94a3b8; }
+        .tab-inactive:hover { background: rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-amber-500">Gestión de Productos</h1>
+                <p class="text-slate-400">Activo = Disponible | Archivado = Papelera</p>
+            </div>
+            <button onclick="openModal()" class="btn-primary flex items-center gap-2">
+                <span>+ Nuevo Plato</span>
+            </button>
+        </header>
+
+        <div class="flex gap-2 mb-6 bg-slate-900/80 p-1.5 rounded-xl w-fit border border-white/5">
+            <button onclick="switchTab('menu')" id="tabMenu" class="tab-btn tab-active">En Menú</button>
+            <button onclick="switchTab('archivados')" id="tabArchivados" class="tab-btn tab-inactive">Archivados (Papelera)</button>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden shadow-2xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800/50 text-slate-400 text-xs uppercase tracking-tighter">
+                        <tr>
+                            <th class="p-4">Producto</th>
+                            <th class="p-4">Categoría</th>
+                            <th class="p-4">Precio</th>
+                            <th class="p-4 text-center">Estado</th>
+                            <th class="p-4 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaProductos" class="divide-y divide-white/5">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="glass-card w-full max-w-lg p-8 rounded-3xl shadow-2xl border-amber-500/20">
+            <h2 id="modalTitle" class="text-2xl font-bold mb-6 text-amber-500">Nuevo Producto</h2>
+            <form id="productForm" class="space-y-4">
+                <input type="hidden" id="editId">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 uppercase font-bold">Nombre</label>
+                    <input type="text" id="pNombre" class="input-field" required placeholder="Ej: Hamburguesa Doble">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 uppercase font-bold">Categoría</label>
+                        <input type="text" id="pCategoria" class="input-field" required placeholder="Ej: Entradas">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1 uppercase font-bold">Precio ($)</label>
+                        <input type="number" id="pPrecio" class="input-field" required placeholder="25000">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 uppercase font-bold">URL Imagen</label>
+                    <input type="text" id="pImagen" class="input-field" placeholder="https://imgur.com/...">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 uppercase font-bold">Descripción</label>
+                    <textarea id="pDesc" class="input-field h-24 resize-none" placeholder="Ingredientes..."></textarea>
+                </div>
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeModal()" class="flex-1 px-4 py-3 rounded-xl border border-slate-700 hover:bg-slate-800 transition text-slate-300">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwE-R5bqYG014DOKKxkMn1j5CBx9QCVE5fdIm30ioHaCPHhRy99ExVC2zBdEE9LVhk/exec"; 
+    let allProducts = [];
+    let currentTab = 'menu';
+
+    async function loadProducts() {
+        const list = document.getElementById('listaProductos');
+        list.innerHTML = '<tr><td colspan="5" class="p-12 text-center text-slate-500 animate-pulse">Sincronizando con Google Sheets...</td></tr>';
+        try {
+            const resp = await fetch(API_URL);
+            const data = await resp.json();
+            allProducts = data.productos; 
+            renderTable();
+        } catch (e) { list.innerHTML = '<tr><td colspan="5" class="p-10 text-center text-red-400">Error de conexión.</td></tr>'; }
+    }
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('tabMenu').className = tab === 'menu' ? 'tab-btn tab-active' : 'tab-btn tab-inactive';
+        document.getElementById('tabArchivados').className = tab === 'archivados' ? 'tab-btn tab-active' : 'tab-btn tab-inactive';
+        renderTable();
+    }
+
+    function renderTable() {
+        const list = document.getElementById('listaProductos');
+        const filtered = allProducts.filter(p => currentTab === 'menu' ? !p.archivado : p.archivado);
+
+        if(filtered.length === 0) {
+            list.innerHTML = `<tr><td colspan="5" class="p-20 text-center text-slate-600">No hay productos aquí.</td></tr>`;
+            return;
+        }
+
+        list.innerHTML = filtered.map(p => `
+            <tr class="product-row hover:bg-white/5 transition-colors ${!p.activo ? 'opacity-40 grayscale' : ''}">
+                <td class="p-4 font-semibold">
+                    <div class="flex items-center gap-3">
+                        <img src="${p.imagen || 'https://placehold.co/100x100/1e293b/fbbf24?text=🍽️'}" class="w-10 h-10 rounded-lg object-cover shadow-lg border border-white/10">
+                        <span class="truncate max-w-[150px]">${p.nombre}</span>
+                    </div>
+                </td>
+                <td class="p-4 text-sm text-slate-400">${p.categoria}</td>
+                <td class="p-4 text-amber-500 font-mono font-bold">$${(p.precio/1000).toFixed(0)}k</td>
+                <td class="p-4 text-center">
+                    <button onclick="toggleStatus('${p.id}', ${p.activo})" 
+                        class="text-[10px] uppercase tracking-tighter px-3 py-1 rounded-full font-bold ${p.activo ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}">
+                        ${p.activo ? 'Disponible' : 'Agotado'}
+                    </button>
+                </td>
+                <td class="p-4 text-right flex gap-2 justify-end">
+                    <button onclick="openModal('${p.id}')" class="p-2 bg-blue-500/10 text-blue-400 rounded-lg hover:bg-blue-500 hover:text-white transition-all">✎</button>
+                    <button onclick="handleArchive('${p.id}', ${p.archivado})" class="p-2 ${p.archivado ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500' : 'bg-red-500/10 text-red-400 hover:bg-red-500'} rounded-lg hover:text-white transition-all">
+                        ${p.archivado ? '↺' : '🗑'}
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function handleArchive(id, isArchived) {
+        if(!confirm(isArchived ? "¿Restaurar al menú principal?" : "¿Mover a la papelera?")) return;
+        await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'update', id: id, item: { archivado: !isArchived } }) });
+        setTimeout(loadProducts, 500);
+    }
+
+    async function toggleStatus(id, currentStatus) {
+        await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'toggle', id: id, activo: !currentStatus }) });
+        setTimeout(loadProducts, 500);
+    }
+
+    document.getElementById('productForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const payload = {
+            action: id ? 'update' : 'create',
+            id: id || null,
+            item: {
+                nombre: document.getElementById('pNombre').value,
+                categoria: document.getElementById('pCategoria').value,
+                precio: document.getElementById('pPrecio').value,
+                descripcion: document.getElementById('pDesc').value,
+                imagen: document.getElementById('pImagen').value,
+                archivado: false
+            }
+        };
+        await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+        closeModal();
+        setTimeout(loadProducts, 800);
+    };
+
+    function openModal(id = null) {
+        const modal = document.getElementById('modal');
+        modal.classList.remove('hidden');
+        if (id) {
+            const p = allProducts.find(x => String(x.id) === String(id));
+            document.getElementById('modalTitle').innerText = "Editar Producto";
+            document.getElementById('editId').value = p.id;
+            document.getElementById('pNombre').value = p.nombre;
+            document.getElementById('pCategoria').value = p.categoria;
+            document.getElementById('pPrecio').value = p.precio;
+            document.getElementById('pDesc').value = p.descripcion;
+            document.getElementById('pImagen').value = p.imagen || "";
+        } else {
+            document.getElementById('productForm').reset();
+            document.getElementById('editId').value = "";
+            document.getElementById('modalTitle').innerText = "Nuevo Producto";
+        }
+    }
+
+    function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+    loadProducts();
+</script>
+</body>
+</html>
